@@ -1,83 +1,31 @@
 # umeng-openapi-mcp-server
 
-基于 Node.js + TypeScript 实现的友盟 OpenAPI MCP Server，当前覆盖官方 `com.umeng.uapp` 命名空间下的 U-App 移动统计接口。
+友盟 U-App 移动统计 OpenAPI 的 MCP Server。可接入 Codex、Claude Desktop、Cursor 等支持 MCP 的 Agent，让 Agent 直接查询友盟应用列表、核心统计、留存、渠道/版本维度、自定义事件和游戏账号统计数据。
 
-适合给 Codex、Claude Desktop、Cursor 等支持 MCP 的 Agent 使用。Agent 可以通过 MCP tools 查询应用列表、核心统计、留存、渠道/版本维度、自定义事件、游戏账号统计，也可以创建 U-App 数据源或自定义事件。
+当前覆盖官方 `com.umeng.uapp` 命名空间下的 28 个 U-App 接口，并提供常用聚合工具与原始 OpenAPI 调用能力。
 
-> `UMENG_API_KEY / UMENG_API_SECURITY` 是友盟 OpenAPI 账号级鉴权信息；`appkey` 是具体 App 的应用 ID，可以通过 `umeng_get_all_apps` 或 `umeng_uapp_get_app_list` 查询。
+## 功能
 
-## 特性
-
-- 覆盖官方 U-App 移动统计 `com.umeng.uapp` 下 28 个 OpenAPI 接口。
-- 支持 MCP stdio，可直接接入 Codex、Claude Desktop、Cursor 等 Agent。
-- 支持 `npx github:devhuang0714/umeng-openapi-mcp-server` 从 GitHub 直接安装运行。
-- 内置友盟 OpenAPI HMAC-SHA1 签名逻辑。
-- 支持 `UMENG_DEFAULT_APPKEY`，常用单 App 查询时可以省略 `appkey`。
-- 保留 `umeng_raw_call`，可调用未来未封装的新接口。
+- 查询当前账号下的 U-App 应用列表，并定位 `appkey`
+- 查询今日、昨日、指定日期的 App 统计数据
+- 查询新增用户、活跃用户、启动次数、使用时长和留存数据
+- 查询渠道维度、版本维度数据
+- 查询自定义事件、事件参数和事件参数值统计
+- 查询游戏类型 App 的新增账号、活跃账号数据
+- 创建 U-App 数据源和自定义事件
+- 使用 `umeng_raw_call` 调用同命名空间下的 OpenAPI
 
 ## 环境要求
 
 - Node.js >= 20
-- npm / pnpm / yarn 均可
+- npm
+- 友盟 OpenAPI 的 `apiKey` 和 `apiSecurity`
 
-## Agent 快速配置
+`apiKey / apiSecurity` 是友盟 OpenAPI 账号级鉴权信息；`appkey` 是具体 App 的应用 ID，可通过 `umeng_get_all_apps` 或 `umeng_uapp_get_app_list` 查询。
 
-如果只是给 Agent 使用，通常不需要 clone 项目。直接在 MCP 配置里使用 GitHub npx：
+## MCP 配置
 
-```json
-{
-  "mcpServers": {
-    "umeng": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "github:devhuang0714/umeng-openapi-mcp-server",
-        "--transport",
-        "stdio"
-      ],
-      "env": {
-        "UMENG_API_KEY": "你的apiKey",
-        "UMENG_API_SECURITY": "你的apiSecurity",
-        "UMENG_HOST": "gateway.open.umeng.com",
-        "UMENG_TIMEOUT_MS": "20000",
-        "UMENG_DEFAULT_APPKEY": ""
-      }
-    }
-  }
-}
-```
-
-首次运行时，`npx` 会从 GitHub 拉取源码并执行 `prepare -> npm run build`，所以仓库不需要提交 `dist/`。
-
-## 本地安装与构建
-
-```bash
-npm install
-npm run build
-npm test
-```
-
-复制环境变量：
-
-```bash
-cp .env.example .env
-```
-
-填写：
-
-```env
-UMENG_API_KEY=你的友盟OpenAPI_apiKey
-UMENG_API_SECURITY=你的友盟OpenAPI_apiSecurity
-UMENG_HOST=gateway.open.umeng.com
-UMENG_TIMEOUT_MS=20000
-UMENG_DEFAULT_APPKEY=
-```
-
-## npx 使用
-
-### 从 GitHub 直接使用
-
-项目包含 `prepare` 脚本，`npx github:...` 安装时会自动运行 `npm run build` 生成 `dist/`，因此不需要把 `dist/` 提交到 GitHub。
+在 Agent 的 MCP 配置中添加：
 
 ```json
 {
@@ -102,73 +50,47 @@ UMENG_DEFAULT_APPKEY=
 }
 ```
 
-### 发布到 npm 后使用
+`UMENG_DEFAULT_APPKEY` 可选。设置后，带 `appkey` 的工具可以省略 `appkey` 参数，默认查询该 App。
 
-如果后续发布到 npm registry，可直接用包名启动：
+## 快速验证
+
+配置完成后，可先让 Agent 调用：
+
+```text
+umeng_ping
+```
+
+返回 `ok: true` 表示 MCP Server 已启动，并且环境变量已正确加载。
+
+随后查询应用列表：
+
+```text
+umeng_get_all_apps
+```
+
+拿到目标应用的 `appkey` 后，即可调用统计工具，例如：
 
 ```json
 {
-  "mcpServers": {
-    "umeng": {
-      "command": "npx",
-      "args": ["-y", "umeng-openapi-mcp-server", "--transport", "stdio"],
-      "env": {
-        "UMENG_API_KEY": "你的apiKey",
-        "UMENG_API_SECURITY": "你的apiSecurity"
-      }
-    }
-  }
+  "appkey": "你的AppKey",
+  "date": "2026-06-16"
 }
 ```
 
-本地未发布时，可以在项目目录构建后测试 bin：
+## 常用工具
 
-```bash
-npm run build
-npx --yes --package . umeng-openapi-mcp-server --transport stdio
-```
+| MCP tool | 用途 |
+| --- | --- |
+| `umeng_ping` | 检查服务状态 |
+| `umeng_get_app_list` | 分页查询应用列表 |
+| `umeng_get_all_apps` | 自动翻页查询全部应用 |
+| `umeng_find_apps` | 按关键词搜索应用 |
+| `umeng_get_app_summary` | 聚合查询今日/昨日及指定日期统计 |
+| `umeng_raw_call` | 按 `apiName` 调用友盟 OpenAPI |
 
-也可以直接测试 GitHub 安装方式：
+## U-App 接口工具
 
-```bash
-UMENG_API_KEY=你的apiKey \
-UMENG_API_SECURITY=你的apiSecurity \
-npx -y github:devhuang0714/umeng-openapi-mcp-server --transport stdio
-```
-
-## 本地开发
-
-```bash
-npm run dev
-```
-
-构建后启动：
-
-```bash
-npm run start
-```
-
-MCP Inspector：
-
-```bash
-npm run build
-npm run inspect
-```
-
-## 暴露的 MCP Tools
-
-### 基础工具
-
-- `umeng_ping`: 检查 MCP Server 状态和环境变量加载情况。
-- `umeng_get_app_list`: 分页查询 App 列表，参数支持 `page/perPage/accessToken`。
-- `umeng_get_all_apps`: 自动翻页查询全部 App，并规范化输出 `appkey/name/platform/raw`。
-- `umeng_find_apps`: 按关键词搜索 App。
-- `umeng_get_app_summary`: 聚合查询今日/昨日数据，可选额外查询某天日统计。
-- `umeng_raw_call`: 高级工具，直接按 `apiName/namespace/version/method/params` 调友盟 OpenAPI。
-
-### U-App 全量接口工具
-
-这些工具一一对应官方 `com.umeng.uapp` 的 U-App 移动统计接口，统一命名为 `umeng_uapp_*`：
+这些工具一一对应官方 `com.umeng.uapp` 的 U-App 移动统计接口，统一使用 `umeng_uapp_*` 命名。
 
 | MCP tool | 官方 API |
 | --- | --- |
@@ -201,9 +123,9 @@ npm run inspect
 | `umeng_uapp_get_daily_data` | `umeng.uapp.getDailyData` |
 | `umeng_uapp_get_app_list` | `umeng.uapp.getAppList` |
 
-所有带 `appkey` 的工具都支持省略 `appkey` 并使用 `UMENG_DEFAULT_APPKEY`。
+## 参数示例
 
-## 调用示例
+查询新增用户趋势：
 
 ```json
 {
@@ -214,7 +136,18 @@ npm run inspect
 }
 ```
 
-高级原始调用示例：
+查询单日统计：
+
+```json
+{
+  "appkey": "你的AppKey",
+  "date": "2026-06-16",
+  "channel": "App Store",
+  "version": "1.0.0"
+}
+```
+
+原始 OpenAPI 调用：
 
 ```json
 {
@@ -229,66 +162,65 @@ npm run inspect
 }
 ```
 
-## 友盟签名逻辑
+## 本地运行
 
-代码在 `src/umeng-client.ts`：
-
-1. 组装 API Path：`param2/1/{namespace}/{apiName}/{apiKey}`
-2. 参数去掉空值
-3. 加上 `_aop_datePattern=yyyyMMddHHmmssSSSZ`
-4. 参数按 `key + value` 拼接并排序
-5. 使用 `apiSecurity` 对 `apiPath + 参数串` 做 HMAC-SHA1
-6. 转成大写 hex，作为 `_aop_signature`
-7. 请求：`https://gateway.open.umeng.com/openapi/{apiPath}`
-
-## Docker 使用
+需要在本地直接运行时：
 
 ```bash
+git clone git@github.com:devhuang0714/umeng-openapi-mcp-server.git
+cd umeng-openapi-mcp-server
+npm install
 npm run build
+npm run start
+```
 
+也可以使用 `.env`：
+
+```bash
+cp .env.example .env
+```
+
+```env
+UMENG_API_KEY=你的友盟OpenAPI_apiKey
+UMENG_API_SECURITY=你的友盟OpenAPI_apiSecurity
+UMENG_HOST=gateway.open.umeng.com
+UMENG_TIMEOUT_MS=20000
+UMENG_DEFAULT_APPKEY=
+```
+
+## Docker
+
+```bash
 docker build -t umeng-openapi-mcp-server .
 
 docker run --rm -i \
   -e UMENG_API_KEY="你的apiKey" \
   -e UMENG_API_SECURITY="你的apiSecurity" \
+  -e UMENG_HOST="gateway.open.umeng.com" \
+  -e UMENG_TIMEOUT_MS="20000" \
   umeng-openapi-mcp-server
 ```
 
-注意：MCP stdio 需要 `-i` 保持标准输入。
+MCP stdio 需要保持标准输入打开，因此 Docker 运行时需要 `-i`。
 
-## 安全建议
+## 常见问题
 
-- 不要把真实 `UMENG_API_SECURITY` 写进代码或提交到 Git。
-- Agent 配置里优先通过 `env` 注入密钥。
-- 不要把这个 stdio MCP Server 暴露成公网服务。
-- 如果后续要做 HTTP MCP Server，需要额外加鉴权、IP 白名单和 Host 校验。
+### 如何获取 appkey？
 
-## 故障排查
+调用 `umeng_get_all_apps` 或 `umeng_uapp_get_app_list`，返回结果中的 `appkey` 即为后续统计查询使用的 App ID。
 
-### `npx github:...` 提示找不到 `dist/index.js`
+### 已配置 UMENG_DEFAULT_APPKEY，为什么仍然查不到数据？
 
-确认仓库里的 `package.json` 包含：
+确认 `UMENG_DEFAULT_APPKEY` 是目标 U-App 的应用 `appkey`，不是友盟 OpenAPI 的 `UMENG_API_KEY`。
 
-```json
-"prepare": "npm run build"
-```
+### 友盟返回鉴权或权限错误
 
-GitHub 直装依赖这个脚本在安装阶段生成 `dist/`。
+检查 `UMENG_API_KEY / UMENG_API_SECURITY` 是否正确，以及当前友盟账号是否拥有目标 App 的 OpenAPI 访问权限。
 
-### npm cache 权限错误
+### npx 运行时出现 npm cache 权限错误
 
-如果本机出现 `Your cache folder contains root-owned files`，可以先临时指定 cache：
+可以临时指定 npm cache：
 
 ```bash
 npm_config_cache=/tmp/npm-cache npx -y github:devhuang0714/umeng-openapi-mcp-server --transport stdio
 ```
-
-长期修复请按 npm 输出提示修正 `~/.npm` 目录所有权。
-
-### 友盟接口返回鉴权或权限错误
-
-检查：
-
-- `UMENG_API_KEY` 和 `UMENG_API_SECURITY` 是否来自友盟 OpenAPI。
-- 当前账号是否有目标 App 的 OpenAPI 权限。
-- `appkey` 是否是 U-App 应用 ID，而不是 OpenAPI 的 `apiKey`。
