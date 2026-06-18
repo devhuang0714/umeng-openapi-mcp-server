@@ -1,0 +1,54 @@
+{
+  "name": "umeng-openapi-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server for Umeng OpenAPI U-App mobile analytics, implemented with Node.js and TypeScript.",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "umeng-openapi-mcp-server": "./dist/index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devhuang0714/umeng-openapi-mcp-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/devhuang0714/umeng-openapi-mcp-server/issues"
+  },
+  "homepage": "https://github.com/devhuang0714/umeng-openapi-mcp-server#readme",
+  "files": [
+    "dist",
+    "README.md",
+    ".env.example"
+  ],
+  "scripts": {
+    "dev": "tsx src/index.ts --transport stdio",
+    "build": "tsc && node -e \"require('fs').chmodSync('dist/index.js', '755')\"",
+    "start": "node dist/index.js --transport stdio",
+    "inspect": "npx @modelcontextprotocol/inspector node dist/index.js --transport stdio",
+    "test": "vitest run",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "umeng",
+    "openapi",
+    "analytics",
+    "u-app"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "dotenv": "^16.4.7",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.14",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8"
+  }
+}
